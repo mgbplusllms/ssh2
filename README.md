@@ -1434,13 +1434,15 @@ XCASE          | Enable input and output of uppercase characters by preceding th
 
 * **parseKey**(< _mixed_ >keyData[, < _string_ >passphrase]) - _mixed_ - Parses a private/public key in OpenSSH, RFC4716, or PPK format. For encrypted private keys, the key will be decrypted with the given `passphrase`. `keyData` can be a _Buffer_ or _string_ value containing the key contents. The returned value will be an array of objects (currently in the case of modern OpenSSH keys) or an object with these properties and methods:
 
+    * **canSign**() - _boolean_ - This returns `true` if the key can be used for signing/verification in this process. This is currently `false` only for parsed composite ML-DSA keys (see below)
+
     * **comment** - _string_ - The comment for the key
 
     * **equals**(< _mixed_ >otherKey) - _boolean_ - This returns `true` if `otherKey` (a parsed or parseable key) is the same as this key. This method does not compare the keys' comments
 
-    * **getPrivatePEM**() - _string_ - This returns the PEM version of a private key
+    * **getPrivatePEM**() - _string_ - This returns the PEM version of a private key. This is `null` for key types that have no OpenSSL representation (see below)
 
-    * **getPublicPEM**() - _string_ - This returns the PEM version of a public key (for either public key or derived from a private key)
+    * **getPublicPEM**() - _string_ - This returns the PEM version of a public key (for either public key or derived from a private key). This is `null` for key types that have no OpenSSL representation (see below)
 
     * **getPublicSSH**() - _string_ - This returns the SSH version of a public key (for either public key or derived from a private key)
 
@@ -1451,6 +1453,8 @@ XCASE          | Enable input and output of uppercase characters by preceding th
     * **type** - _string_ - The full key type (e.g. `'ssh-rsa'`)
 
     * **verify**(< _mixed_ >data, < _Buffer_ >signature) - _mixed_ - This verifies a `signature` of the given `data` using this key and returns `true` if the signature could be verified. On failure, either `false` will be returned or an _Error_ will be returned upon a more critical failure. `data` can be anything accepted by node's [`verify.update()`](https://nodejs.org/docs/latest/api/crypto.html#crypto_verify_update_data_inputencoding).
+
+**Composite ML-DSA keys** (`ssh-mldsa44-ed25519`, draft-ietf-sshm-composite-sigs) are parsed from the OpenSSH private key, single-line public key, and binary formats, but they cannot be used for signing or verification in-process because Node's `crypto` module does not expose ML-DSA. Such keys report `isPrivateKey() === true`, `canSign() === false`, return `null` from both PEM getters, and return an _Error_ from `sign()`/`verify()`. They can still be used for client authentication through an `ssh-agent` that supports them, since the agent performs the signing. `isSupportedKeyType()` returns `false` for them, as it reports key types that can be used, not key types that can be parsed.
 
 * **sftp.OPEN_MODE** - [`OPEN_MODE`](https://github.com/mscdex/ssh2/blob/master/SFTP.md#useful-standalone-data-structures)
 
